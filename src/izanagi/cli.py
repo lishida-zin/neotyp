@@ -1,4 +1,5 @@
 import sys
+import argparse
 from izanagi.analyzer import Analyzer
 from izanagi.layout import IZANAGI, QWERTY, COLEMAK_DH
 from izanagi.keyboard import Finger
@@ -41,15 +42,35 @@ def generate_report(text: str) -> str:
 
 
 def main():
-    if len(sys.argv) > 1:
-        text = " ".join(sys.argv[1:])
+    parser = argparse.ArgumentParser(description="伊邪那岐配列 分析ツール")
+    parser.add_argument("text", nargs="?", default=None)
+    parser.add_argument("--japanese", "-j", action="store_true", help="日本語コーパスで分析")
+    parser.add_argument("--code", "-c", action="store_true", help="コードコーパスで分析")
+    parser.add_argument("--mixed", "-m", action="store_true", help="混合コーパスで分析")
+    args = parser.parse_args()
+
+    if args.japanese:
+        from izanagi.corpus import load_corpus, CorpusType
+        from izanagi.romaji import to_kunrei_romaji
+        raw = load_corpus(CorpusType.JAPANESE)
+        text = to_kunrei_romaji(raw)
+    elif args.code:
+        from izanagi.corpus import load_corpus, CorpusType
+        text = load_corpus(CorpusType.CODE)
+    elif args.mixed:
+        from izanagi.corpus import load_corpus, CorpusType
+        from izanagi.romaji import to_kunrei_romaji
+        raw_ja = load_corpus(CorpusType.JAPANESE)
+        code = load_corpus(CorpusType.CODE)
+        text = to_kunrei_romaji(raw_ja) + code
+    elif args.text:
+        text = args.text
     else:
         text = sys.stdin.read()
 
     if not text.strip():
-        print("Usage: izanagi <text>")
-        print("       echo 'text' | izanagi")
-        sys.exit(1)
+        parser.print_help()
+        return
 
     print(generate_report(text))
 
